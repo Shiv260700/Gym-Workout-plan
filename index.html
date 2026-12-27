@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Gym Workout · Daily Split</title>
+  <script>
+    // Inline Web App Manifest for clean Android "Add to Home Screen" installation
+    (function() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#0b0e14"/><rect x="34" y="84" width="124" height="24" rx="8" fill="#38bdf8"/><rect x="24" y="64" width="22" height="64" rx="8" fill="#22c55e"/><rect x="146" y="64" width="22" height="64" rx="8" fill="#22c55e"/><rect x="52" y="72" width="14" height="48" rx="5" fill="#f1f5f9"/><rect x="126" y="72" width="14" height="48" rx="5" fill="#f1f5f9"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+      const manifest = {
+        name: "Gym Workout Split",
+        short_name: "Gym Split",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#0b0e14",
+        theme_color: "#0b0e14",
+        icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131822;
+      --card: #181f2c;
+      --border: #283246;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 120px;
+    }
+
+    /* Sticky Top Header + Day Tabs */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 14, 20, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      display: inline-block;
+    }
+    .status-dot.offline {
+      background: var(--warn);
+    }
+    .reset-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 36px;
+      flex: 0 0 auto;
+    }
+    .reset-btn:active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Day Selector Pills */
+    .day-tabs {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px 16px 12px;
+      scrollbar-width: none;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      transition: all 0.15s ease;
+    }
+    .day-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .day-tab.complete {
+      border-color: rgba(34, 197, 94, 0.55);
+      color: var(--ok);
+    }
+    .tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.75;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Active Day Banner */
+    .day-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .day-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .day-heading {
+      margin: 4px 0 10px;
+      font-size: 1.35rem;
+    }
+    .progress-track {
+      height: 8px;
+      background: #0d1017;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.25s ease;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .group-label {
+      margin: 22px 0 12px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Full-Width Mobile Exercise Cards */
+    .ex-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .card.done {
+      border-color: rgba(34, 197, 94, 0.65);
+    }
+    .card.done .media-frame {
+      opacity: 0.65;
+    }
+    .card.done .ex-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* Alternate Exercise Banner */
+    .alt-banner {
+      background: var(--warn-soft);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      color: #fde68a;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .alt-banner strong {
+      color: var(--warn);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Large Full-Width Illustration Stage */
+    .media-frame {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      background: #0d1017;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .media-frame img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 8px;
+    }
+    .media-frame img.end-frame {
+      opacity: 0;
+      animation: crossfade 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes crossfade {
+      0%, 35% { opacity: 0; }
+      65%, 100% { opacity: 1; }
+    }
+    .fallback {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      gap: 6px;
+    }
+    .fallback-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .fallback-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-width: 32ch;
+    }
+
+    /* Bottom Action Row inside Card */
+    .card-footer {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .ex-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .ex-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      line-height: 1.3;
+    }
+    .ex-note {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .ex-match {
+      font-size: 0.74rem;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    /* Compact Weight & Reps Log Inputs */
+    .log-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .log-field {
+      display: flex;
+      align-items: center;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      gap: 4px;
+    }
+    .log-field:focus-within {
+      border-color: var(--accent);
+    }
+    .log-field input {
+      width: 48px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      padding: 2px 0;
+    }
+    .log-field input::placeholder {
+      color: #475569;
+      font-weight: 500;
+    }
+    .log-unit {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    /* Right-Side Vertical Stack: YouTube Logo Button above Checkmark */
+    .right-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    /* Icon-Only YouTube Logo Button */
+    .yt-icon-btn {
+      width: 40px;
+      height: 28px;
+      border-radius: 8px;
+      background: #ff0000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      box-shadow: 0 2px 6px rgba(255, 0, 0, 0.28);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .yt-icon-btn:active {
+      transform: scale(0.93);
+      opacity: 0.88;
+    }
+    .yt-icon-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: #ffffff;
+      display: block;
+    }
+
+    /* Large Thumb-Friendly Check Button */
+    .check-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      font-weight: 800;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card.done .check-btn {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #052e16;
+    }
+
+    /* Checkable Cardio & Recovery Card */
+    .cardio-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease;
+    }
+    .cardio-card.done {
+      border-color: rgba(34, 197, 94, 0.65);
+    }
+    .cardio-card.done .info-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .cardio-card.done .check-btn {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #052e16;
+    }
+    .info-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .info-text {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .info-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Sticky Bottom Bar with Rest Timer + Weekly Progress */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(19, 24, 34, 0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .bottom-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .timer-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .timer-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .timer-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .timer-btn:active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .timer-active-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-active-pill.running {
+      display: inline-flex;
+    }
+    .timer-active-pill.done-flash {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .timer-cancel {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      padding-top: 6px;
+      border-top: 1px solid rgba(40, 50, 70, 0.6);
+    }
+    .week-badge {
+      font-weight: 700;
+      color: var(--ok);
+    }
+
+    @media (min-width: 480px) {
+      .media-frame { height: 375px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="header-inner">
+      <div class="title-wrap">
+        <h1>GYM WORKOUT PLAN</h1>
+        <div class="subtitle">
+          <span class="status-dot" id="net-dot"></span>
+          <span id="net-status">Ready · Weights auto-save</span>
+        </div>
+      </div>
+      <button type="button" class="reset-btn" id="reset-btn">Reset Week</button>
+    </div>
+    <nav class="day-tabs" id="day-tabs" aria-label="Workout days"></nav>
+  </header>
+
+  <main class="container" id="plan-container">
+    <div class="cardio-card"><div class="info-text">Loading exercises...</div></div>
+  </main>
+
+  <footer class="bottom-bar">
+    <div class="bottom-inner">
+      <div class="timer-row">
+        <span class="timer-label">Rest Timer</span>
+        <div class="timer-pills">
+          <div class="timer-active-pill" id="timer-display">
+            <span id="timer-text">01:30</span>
+            <button type="button" class="timer-cancel" id="timer-stop" aria-label="Stop timer">✕</button>
+          </div>
+          <button type="button" class="timer-btn" data-sec="60">60s</button>
+          <button type="button" class="timer-btn" data-sec="90">90s</button>
+          <button type="button" class="timer-btn" data-sec="120">120s</button>
+        </div>
+      </div>
+      <div class="progress-row">
+        <span>Weekly Progress (Lifts + Cardio)</span>
+        <span class="week-badge" id="weekly-count">0 / 47 completed</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const REPO_BASE = "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/main/";
+    const METADATA_URL = REPO_BASE + "exercises.json";
+    const DONE_STORAGE_KEY = "workout_split_completed_v2";
+    const LOGS_STORAGE_KEY = "workout_split_logs_v1";
+    const WEEK_STAMP_KEY = "workout_split_week_stamp_v1";
+    const CATALOG_CACHE_KEY = "workout_split_catalog_cache_v1";
+
+    const WORKOUT_DAYS = [
+      {
+        day: "MONDAY",
+        short: "Mon",
+        jsDay: 1,
+        focus: "Chest + Triceps",
+        cardio: { id: "cardio-mon", title: "Incline Treadmill Walking", detail: "30 minutes · Moderate pace (After lifting)" },
+        groups: [
+          {
+            muscle: "Chest",
+            exercises: [
+              {
+                id: "mon-1",
+                name: "Incline Bench Press — Smith Machine",
+                note: "1 warm-up set + 3 working sets",
+                queries: ["Smith Machine Incline Bench Press", "Incline Bench Press", "Incline Barbell Bench Press"],
+                ytQuery: "Smith Machine Incline Bench Press proper form",
+                excludeWords: ["dumbbell", "fly"]
+              },
+              {
+                id: "mon-2",
+                name: "Pec Deck Butterfly Machine",
+                note: "1 warm-up set + 3 working sets",
+                queries: ["Pec Deck Fly", "Pec Deck", "Butterfly", "Machine Chest Fly"],
+                ytQuery: "Pec Deck Butterfly Machine proper form",
+                excludeWords: ["reverse", "rear"]
+              },
+              {
+                id: "mon-3",
+                name: "Cable Crossover",
+                note: "3 sets",
+                queries: ["Cable Crossover", "High Cable Fly", "Cable Chest Fly"],
+                ytQuery: "Cable Crossover chest proper form",
+                excludeWords: ["row", "curl", "extension"]
+              },
+              {
+                id: "mon-4",
+                name: "Standing Underhand Dumbbell Fly",
+                note: "2–3 sets",
+                queries: ["Standing Underhand Dumbbell Fly", "Underhand Dumbbell Fly", "Standing Dumbbell Fly"],
+                altExercise: "Low-to-High Cable Crossover (Upper-Chest Scoop)",
+                altQueries: ["Low Cable Crossover", "Low to High Cable Fly", "Cable Crossover", "Incline Dumbbell Fly"],
+                ytQuery: "Standing Underhand Dumbbell Fly upper chest proper form",
+                excludeWords: ["flat bench", "decline"]
+              }
+            ]
+          },
+          {
+            muscle: "Triceps",
+            exercises: [
+              {
+                id: "mon-5",
+                name: "Straight-Bar Triceps Pushdown",
+                note: "Cable attachment can be used",
+                queries: [
+                  "Triceps Pushdown",
+                  "Tricep Pushdown",
+                  "Cable Triceps Pushdown",
+                  "Cable Tricep Pushdown",
+                  "Straight Bar Triceps Pushdown",
+                  "Rope Pushdown",
+                  "Pushdown"
+                ],
+                altExercise: "Cable Rope Triceps Pushdown",
+                altQueries: ["Rope Pushdown", "Triceps Extension", "Cable Extension"],
+                ytQuery: "Straight Bar Triceps Pushdown proper form",
+                excludeWords: ["overhead", "kickback", "lying", "skull"]
+              },
+              {
+                id: "mon-6",
+                name: "Overhead Cable Triceps Extension",
+                note: "",
+                queries: ["Overhead Cable Triceps Extension", "Cable Overhead Triceps Extension", "Overhead Triceps Extension", "Overhead Tricep Extension"],
+                ytQuery: "Overhead Cable Triceps Extension proper form",
+                excludeWords: ["pushdown", "kickback"]
+              },
+              {
+                id: "mon-7",
+                name: "Triceps Kickbacks",
+                note: "",
+                queries: ["Triceps Kickback", "Tricep Kickback", "Dumbbell Triceps Kickback", "Dumbbell Kickback"],
+                ytQuery: "Dumbbell Triceps Kickback proper form",
+                excludeWords: ["glute", "hip"]
+              },
+              {
+                id: "mon-8",
+                name: "Triceps Bench Dips",
+                note: "",
+                queries: ["Bench Dips", "Bench Dip", "Triceps Dips", "Triceps Dip", "Tricep Dip"],
+                ytQuery: "Triceps Bench Dips proper form",
+                excludeWords: ["chest dip"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        day: "TUESDAY",
+        short: "Tue",
+        jsDay: 2,
+        focus: "Back + Biceps",
+        cardio: { id: "cardio-tue", title: "Stationary Cycling", detail: "30 minutes · Moderate resistance (After lifting)" },
+        groups: [
+          {
+            muscle: "Back",
+            exercises: [
+              {
+                id: "tue-1",
+                name: "Lat Pulldowns",
+                note: "",
+                queries: ["Lat Pulldown", "Wide-Grip Lat Pulldown", "Cable Lat Pulldown"],
+                ytQuery: "Lat Pulldown proper form",
+                excludeWords: ["straight arm", "pullover"]
+              },
+              {
+                id: "tue-2",
+                name: "Seated Cable Rows",
+                note: "",
+                queries: ["Seated Cable Row", "Seated Row", "Cable Row"],
+                ytQuery: "Seated Cable Row proper form",
+                excludeWords: ["upright", "high row"]
+              },
+              {
+                id: "tue-3",
+                name: "Single-Arm Rows",
+                note: "Machine or dumbbell",
+                queries: ["Single-Arm Dumbbell Row", "One-Arm Dumbbell Row", "Dumbbell Row"],
+                ytQuery: "Single Arm Dumbbell Row proper form",
+                excludeWords: ["upright", "rear delt"]
+              },
+              {
+                id: "tue-4",
+                name: "Back Extensions",
+                note: "",
+                queries: ["Back Extension", "Hyperextension", "45 Degree Back Extension"],
+                ytQuery: "Back Extension Hyperextension proper form",
+                excludeWords: ["triceps", "leg", "neck"]
+              }
+            ]
+          },
+          {
+            muscle: "Biceps",
+            exercises: [
+              {
+                id: "tue-5",
+                name: "EZ-Bar Biceps Curls",
+                note: "",
+                queries: ["EZ-Bar Curl", "EZ Bar Curl", "EZ-Bar Bicep Curl", "Barbell Curl"],
+                ytQuery: "EZ Bar Biceps Curl proper form",
+                excludeWords: ["preacher", "reverse", "wrist"]
+              },
+              {
+                id: "tue-6",
+                name: "Hammer Curls",
+                note: "",
+                queries: ["Hammer Curl", "Dumbbell Hammer Curl"],
+                ytQuery: "Dumbbell Hammer Curl proper form",
+                excludeWords: ["preacher", "cable"]
+              },
+              {
+                id: "tue-7",
+                name: "Preacher Curls",
+                note: "",
+                queries: ["Preacher Curl", "EZ-Bar Preacher Curl", "Dumbbell Preacher Curl"],
+                ytQuery: "Preacher Curl proper form",
+                excludeWords: ["reverse"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        day: "WEDNESDAY",
+        short: "Wed",
+        jsDay: 3,
+        focus: "Shoulders + Legs",
+        cardio: null,
+        groups: [
+          {
+            muscle: "Shoulders",
+            exercises: [
+              {
+                id: "wed-1",
+                name: "Overhead Dumbbell or Barbell Press",
+                note: "",
+                queries: ["Dumbbell Shoulder Press", "Overhead Press", "Shoulder Press", "Barbell Overhead Press"],
+                ytQuery: "Overhead Shoulder Press proper form",
+                excludeWords: ["leg", "bench", "chest"]
+              },
+              {
+                id: "wed-2",
+                name: "Lateral Raises + Front Raises",
+                note: "",
+                queries: ["Dumbbell Lateral Raise", "Lateral Raise", "Front Raise"],
+                ytQuery: "Dumbbell Lateral Raise and Front Raise proper form",
+                excludeWords: ["leg", "bent"]
+              },
+              {
+                id: "wed-3",
+                name: "Face Pulls",
+                note: "",
+                queries: ["Face Pull", "Cable Face Pull"],
+                altExercise: "Rear Delt Cable / Dumbbell Fly (Upper Back & Rear Delts)",
+                altQueries: ["Reverse Pec Deck", "Rear Delt Fly", "Bent-Over Lateral Raise"],
+                ytQuery: "Cable Face Pull proper form",
+                excludeWords: ["lat pulldown"]
+              },
+              {
+                id: "wed-4",
+                name: "Shrugs",
+                note: "",
+                queries: ["Dumbbell Shrug", "Barbell Shrug", "Shrug"],
+                ytQuery: "Dumbbell Shrugs traps proper form",
+                excludeWords: ["calf"]
+              }
+            ]
+          },
+          {
+            muscle: "Legs / Glutes",
+            exercises: [
+              {
+                id: "wed-5",
+                name: "Leg Extensions",
+                note: "",
+                queries: ["Leg Extension", "Machine Leg Extension"],
+                ytQuery: "Leg Extension machine proper form",
+                excludeWords: ["triceps", "back"]
+              },
+              {
+                id: "wed-6",
+                name: "Machine Squats",
+                note: "",
+                queries: ["Hack Squat", "Smith Machine Squat", "Machine Squat", "Squat"],
+                ytQuery: "Hack Squat Machine Squat proper form",
+                excludeWords: ["split", "bulgarian", "goblet"]
+              },
+              {
+                id: "wed-7",
+                name: "Machine Hip Thrusts",
+                note: "",
+                queries: ["Hip Thrust", "Barbell Hip Thrust", "Machine Hip Thrust"],
+                altExercise: "Barbell Hip Thrust / Glute Bridge",
+                altQueries: ["Glute Bridge", "Barbell Glute Bridge"],
+                ytQuery: "Hip Thrust proper form",
+                excludeWords: ["abduction", "adduction"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        day: "THURSDAY",
+        short: "Thu",
+        jsDay: 4,
+        focus: "Triceps + Chest",
+        cardio: { id: "cardio-thu", title: "Treadmill or Elliptical", detail: "30 minutes · Steady moderate pace (After lifting)" },
+        groups: [
+          {
+            muscle: "Triceps",
+            exercises: [
+              {
+                id: "thu-1",
+                name: "EZ-Bar Skull Crushers",
+                note: "",
+                queries: ["Skull Crusher", "EZ-Bar Skull Crusher", "Lying Triceps Extension"],
+                ytQuery: "EZ Bar Skull Crushers proper form",
+                excludeWords: ["overhead", "pushdown"]
+              },
+              {
+                id: "thu-2",
+                name: "Cable Rope Pushdowns",
+                note: "",
+                queries: ["Rope Triceps Pushdown", "Rope Pushdown", "Triceps Pushdown", "Tricep Pushdown", "Pushdown"],
+                ytQuery: "Cable Rope Triceps Pushdown proper form",
+                excludeWords: ["overhead", "lying"]
+              },
+              {
+                id: "thu-3",
+                name: "Overhead Dumbbell or Cable Triceps Extension",
+                note: "",
+                queries: ["Overhead Triceps Extension", "Overhead Tricep Extension", "Dumbbell Overhead Triceps Extension", "Overhead Cable Triceps Extension"],
+                ytQuery: "Overhead Dumbbell Triceps Extension proper form",
+                excludeWords: ["pushdown", "lying"]
+              }
+            ]
+          },
+          {
+            muscle: "Chest",
+            exercises: [
+              {
+                id: "thu-4",
+                name: "Bench Press",
+                note: "",
+                queries: ["Barbell Bench Press", "Bench Press"],
+                ytQuery: "Barbell Bench Press proper form",
+                excludeWords: ["incline", "decline", "close grip"]
+              },
+              {
+                id: "thu-5",
+                name: "Lower-Chest Machine Exercise",
+                note: "",
+                queries: ["Decline Chest Press", "Decline Bench Press", "Chest Dip", "Machine Chest Press"],
+                altExercise: "Chest Dips / Decline Press (Lower Chest Focus)",
+                altQueries: ["Chest Dip", "Dips", "Decline Dumbbell Press"],
+                ytQuery: "Lower chest machine press dips proper form",
+                excludeWords: ["incline", "shoulder"]
+              },
+              {
+                id: "thu-6",
+                name: "Pec Deck Fly",
+                note: "",
+                queries: ["Pec Deck Fly", "Pec Deck", "Butterfly"],
+                ytQuery: "Pec Deck Fly proper form",
+                excludeWords: ["reverse", "rear"]
+              },
+              {
+                id: "thu-7",
+                name: "Low-to-High Cable Chest Fly",
+                note: "",
+                queries: ["Low Cable Fly", "Low to High Cable Fly", "Cable Crossover", "Cable Fly"],
+                ytQuery: "Low to High Cable Chest Fly proper form",
+                excludeWords: ["row", "curl"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        day: "FRIDAY",
+        short: "Fri",
+        jsDay: 5,
+        focus: "Biceps + Back",
+        cardio: null,
+        groups: [
+          {
+            muscle: "Biceps",
+            exercises: [
+              {
+                id: "fri-1",
+                name: "Heavy Straight-Bar / Dumbbell Curls",
+                note: "Close-grip and wide-grip variations",
+                queries: ["Barbell Curl", "Barbell Bicep Curl", "Dumbbell Bicep Curl", "Bicep Curl"],
+                ytQuery: "Barbell Bicep Curl proper form",
+                excludeWords: ["preacher", "hammer", "reverse", "wrist"]
+              },
+              {
+                id: "fri-2",
+                name: "Preacher Curls",
+                note: "",
+                queries: ["Preacher Curl", "EZ-Bar Preacher Curl"],
+                ytQuery: "Preacher Curls proper form",
+                excludeWords: ["reverse"]
+              },
+              {
+                id: "fri-3",
+                name: "Hammer Curls",
+                note: "",
+                queries: ["Hammer Curl", "Dumbbell Hammer Curl"],
+                ytQuery: "Hammer Curls proper form",
+                excludeWords: ["preacher"]
+              }
+            ]
+          },
+          {
+            muscle: "Back",
+            exercises: [
+              {
+                id: "fri-4",
+                name: "T-Bar Rows",
+                note: "",
+                queries: ["T-Bar Row", "T Bar Row"],
+                altExercise: "Chest-Supported / Bent-Over Barbell Row (Mid-Back Thickness)",
+                altQueries: ["Bent-Over Barbell Row", "Barbell Row", "Seated Cable Row"],
+                ytQuery: "T Bar Row proper form",
+                excludeWords: ["upright"]
+              },
+              {
+                id: "fri-5",
+                name: "Bent-Over Rows",
+                note: "",
+                queries: ["Bent-Over Barbell Row", "Bent-Over Row", "Barbell Row"],
+                ytQuery: "Bent Over Barbell Row proper form",
+                excludeWords: ["upright", "lateral"]
+              },
+              {
+                id: "fri-6",
+                name: "Deadlifts",
+                note: "",
+                queries: ["Barbell Deadlift", "Deadlift", "Conventional Deadlift"],
+                ytQuery: "Barbell Deadlift proper form",
+                excludeWords: ["romanian", "stiff", "single leg"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        day: "SATURDAY",
+        short: "Sat",
+        jsDay: 6,
+        focus: "Legs + Shoulders",
+        cardio: null,
+        groups: [
+          {
+            muscle: "Legs",
+            exercises: [
+              {
+                id: "sat-1",
+                name: "Squats",
+                note: "",
+                queries: ["Barbell Squat", "Back Squat", "Squat"],
+                ytQuery: "Barbell Back Squat proper form",
+                excludeWords: ["split", "bulgarian", "jump", "pistol"]
+              },
+              {
+                id: "sat-2",
+                name: "Lunges",
+                note: "",
+                queries: ["Forward Lunge", "Dumbbell Lunge", "Walking Lunge", "Lunge"],
+                ytQuery: "Dumbbell Lunges proper form",
+                excludeWords: ["side", "lateral"]
+              },
+              {
+                id: "sat-3",
+                name: "Leg Curls",
+                note: "",
+                queries: ["Lying Leg Curl", "Seated Leg Curl", "Leg Curl"],
+                ytQuery: "Lying and Seated Leg Curl proper form",
+                excludeWords: ["bicep", "wrist"]
+              },
+              {
+                id: "sat-4",
+                name: "Hip Adductor Machine",
+                note: "",
+                queries: ["Hip Adduction", "Seated Hip Adduction", "Adductor Machine", "Adductor"],
+                altExercise: "Sumo Squat / Copenhagen Adductor (Inner Thighs)",
+                altQueries: ["Sumo Squat", "Hip Abduction"],
+                ytQuery: "Hip Adductor Machine proper form",
+                excludeWords: []
+              },
+              {
+                id: "sat-5",
+                name: "Calf Raises",
+                note: "",
+                queries: ["Standing Calf Raise", "Calf Raise", "Seated Calf Raise"],
+                ytQuery: "Standing Calf Raises proper form",
+                excludeWords: []
+              }
+            ]
+          },
+          {
+            muscle: "Shoulders",
+            exercises: [
+              {
+                id: "sat-6",
+                name: "Overhead Dumbbell or Barbell Press",
+                note: "",
+                queries: ["Barbell Overhead Press", "Overhead Press", "Dumbbell Shoulder Press", "Shoulder Press"],
+                ytQuery: "Overhead Barbell and Dumbbell Press proper form",
+                excludeWords: ["bench", "leg"]
+              },
+              {
+                id: "sat-7",
+                name: "Bent-Over Rear-Delt Flyes",
+                note: "Or reverse pec deck",
+                queries: ["Rear Delt Fly", "Bent-Over Lateral Raise", "Reverse Fly", "Reverse Pec Deck"],
+                ytQuery: "Bent Over Rear Delt Fly proper form",
+                excludeWords: ["chest", "front"]
+              },
+              {
+                id: "sat-8",
+                name: "Lateral Raises + Front Raises",
+                note: "",
+                queries: ["Lateral Raise", "Dumbbell Lateral Raise", "Front Raise"],
+                ytQuery: "Lateral Raise and Front Raise proper form",
+                excludeWords: ["leg", "bent"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        day: "SUNDAY",
+        short: "Sun",
+        jsDay: 0,
+        focus: "Rest & Recovery",
+        cardio: { id: "cardio-sun", title: "Optional Active Recovery · Outdoor Brisk Walking", detail: "Up to 30 minutes · Easy pace" },
+        groups: []
+      }
+    ];
+
+    let catalog = [];
+    let doneSet = loadDoneSet();
+    let logsMap = loadLogsMap();
+    const todayJs = new Date().getDay();
+    let activeIndex = Math.max(0, WORKOUT_DAYS.findIndex(d => d.jsDay === todayJs));
+
+    // Automatic Monday ISO-week check: resets checkmarks on a new Monday while keeping all saved kg/reps
+    function getIsoWeekKey(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${weekNo}`;
+    }
+
+    function checkAutoWeeklyReset() {
+      try {
+        const currentWeek = getIsoWeekKey(new Date());
+        const savedWeek = localStorage.getItem(WEEK_STAMP_KEY);
+        if (savedWeek && savedWeek !== currentWeek) {
+          doneSet.clear();
+          saveDoneSet();
+        }
+        localStorage.setItem(WEEK_STAMP_KEY, currentWeek);
+      } catch {}
+    }
+
+    function loadDoneSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(DONE_STORAGE_KEY) || "[]"));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveDoneSet() {
+      try {
+        localStorage.setItem(DONE_STORAGE_KEY, JSON.stringify([...doneSet]));
+      } catch {}
+    }
+
+    function loadLogsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOGS_STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLogEntry(exId, field, value) {
+      if (!logsMap[exId]) logsMap[exId] = { wt: "", reps: "" };
+      logsMap[exId][field] = value;
+      try {
+        localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(logsMap));
+      } catch {}
+    }
+
+    function getDayItemIds(dayObj) {
+      const ids = dayObj.groups.flatMap(g => g.exercises.map(e => e.id));
+      if (dayObj.cardio) ids.push(dayObj.cardio.id);
+      return ids;
+    }
+
+    function totalItemsCount() {
+      return WORKOUT_DAYS.reduce((sum, d) => sum + getDayItemIds(d).length, 0);
+    }
+
+    function updateCounters() {
+      const total = totalItemsCount();
+      document.getElementById("weekly-count").textContent = `${doneSet.size} / ${total} completed`;
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/[-_]/g, " ")
+        .replace(/triceps/g, "tricep")
+        .replace(/biceps/g, "bicep")
+        .replace(/pressdown/g, "pushdown")
+        .replace(/press down/g, "pushdown")
+        .replace(/push down/g, "pushdown")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function searchCatalog(queries, excludeWords = []) {
+      const normQueries = queries.map(normalizeText);
+      const normExcludes = excludeWords.map(normalizeText);
+
+      for (const q of normQueries) {
+        const hit = catalog.find(e => {
+          const name = normalizeText(e.name);
+          const aliases = (e.aliases || []).map(normalizeText);
+          return name === q || aliases.includes(q);
+        });
+        if (hit) return hit;
+      }
+
+      for (const q of normQueries) {
+        const hit = catalog.find(e => {
+          const name = normalizeText(e.name);
+          const aliases = (e.aliases || []).map(normalizeText);
+          const allText = [name, ...aliases].join(" ");
+          if (normExcludes.some(w => allText.includes(w))) return false;
+          return name.includes(q) || aliases.some(a => a.includes(q));
+        });
+        if (hit) return hit;
+      }
+      return null;
+    }
+
+    function resolveExerciseAsset(ex) {
+      const primaryHit = searchCatalog(ex.queries, ex.excludeWords || []);
+      if (primaryHit) {
+        return { matched: primaryHit, isAlt: false };
+      }
+      if (ex.altQueries && ex.altQueries.length) {
+        const altHit = searchCatalog(ex.altQueries, []);
+        if (altHit) {
+          return { matched: altHit, isAlt: true };
+        }
+      }
+      return { matched: null, isAlt: false };
+    }
+
+    function buildYouTubeUrl(query) {
+      return "https://www.youtube.com/results?search_query=" + encodeURIComponent(query);
+    }
+
+    function toggleItemDone(id) {
+      if (doneSet.has(id)) {
+        doneSet.delete(id);
+      } else {
+        doneSet.add(id);
+      }
+      saveDoneSet();
+      updateCounters();
+      renderTabs();
+      renderActiveDay();
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById("day-tabs");
+      tabsEl.innerHTML = "";
+      WORKOUT_DAYS.forEach((dayObj, idx) => {
+        const dayIds = getDayItemIds(dayObj);
+        const isComplete = dayIds.length > 0 && dayIds.every(id => doneSet.has(id));
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-tab" + (idx === activeIndex ? " active" : "") + (isComplete ? " complete" : "");
+        btn.innerHTML = `<span class="tab-dot"></span><span>${dayObj.short}</span>`;
+        btn.addEventListener("click", () => {
+          activeIndex = idx;
+          renderTabs();
+          renderActiveDay();
+          btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderActiveDay() {
+      const container = document.getElementById("plan-container");
+      const dayObj = WORKOUT_DAYS[activeIndex];
+      container.innerHTML = "";
+
+      const dayIds = getDayItemIds(dayObj);
+      const dayDoneCount = dayIds.filter(id => doneSet.has(id)).length;
+      const pct = dayIds.length ? Math.round((dayDoneCount / dayIds.length) * 100) : 100;
+
+      const banner = document.createElement("section");
+      banner.className = "day-banner";
+      banner.innerHTML = `
+        <div class="day-kicker">${dayObj.day}${dayObj.jsDay === todayJs ? " · TODAY" : ""}</div>
+        <h2 class="day-heading">${dayObj.focus}</h2>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-meta"><span>${dayDoneCount} of ${dayIds.length} completed</span><span>${pct}%</span></div>
+      `;
+      container.appendChild(banner);
+
+      for (const group of dayObj.groups) {
+        const gLabel = document.createElement("div");
+        gLabel.className = "group-label";
+        gLabel.textContent = group.muscle;
+        container.appendChild(gLabel);
+
+        const list = document.createElement("div");
+        list.className = "ex-list";
+
+        for (const ex of group.exercises) {
+          const { matched, isAlt } = resolveExerciseAsset(ex);
+          const isDone = doneSet.has(ex.id);
+          const savedLog = logsMap[ex.id] || { wt: "", reps: "" };
+
+          const card = document.createElement("article");
+          card.className = "card" + (isDone ? " done" : "");
+
+          if (isAlt && matched) {
+            const altBar = document.createElement("div");
+            altBar.className = "alt-banner";
+            altBar.innerHTML = `
+              <strong>Exact illustration unavailable · Showing Alternate Exercise</strong>
+              <span>Alt: ${ex.altExercise || matched.name}</span>
+            `;
+            card.appendChild(altBar);
+          }
+
+          const frame = document.createElement("div");
+          frame.className = "media-frame";
+          const imgs = matched?.images || {};
+          const firstFrame = imgs.start || imgs.hold || imgs.mid;
+          const secondFrame = imgs.end;
+
+          if (firstFrame) {
+            const imgStart = document.createElement("img");
+            imgStart.src = REPO_BASE + firstFrame;
+            imgStart.alt = matched.name;
+            imgStart.loading = "lazy";
+            frame.appendChild(imgStart);
+
+            if (secondFrame) {
+              const imgEnd = document.createElement("img");
+              imgEnd.src = REPO_BASE + secondFrame;
+              imgEnd.alt = matched.name;
+              imgEnd.className = "end-frame";
+              imgEnd.loading = "lazy";
+              frame.appendChild(imgEnd);
+            }
+          } else {
+            frame.innerHTML = `
+              <div class="fallback">
+                <div class="fallback-title">${ex.name}</div>
+                <div class="fallback-sub">${ex.altExercise ? `Suggested Alternate: ${ex.altExercise}` : "Tap the YouTube icon on the right for form video"}</div>
+              </div>`;
+          }
+
+          const footer = document.createElement("div");
+          footer.className = "card-footer";
+
+          const info = document.createElement("div");
+          info.className = "ex-info";
+
+          const ytUrl = buildYouTubeUrl(ex.ytQuery || `${ex.name} proper form`);
+          const matchCaption = matched
+            ? (isAlt ? `Showing Alt Visual: ${matched.name}` : `Visual: ${matched.name}`)
+            : (ex.altExercise ? `Alternate: ${ex.altExercise}` : "Use YouTube icon for form");
+
+          info.innerHTML = `
+            <div class="ex-title">${ex.name}</div>
+            ${ex.note ? `<div class="ex-note">${ex.note}</div>` : ""}
+            <div class="ex-match">${matchCaption}</div>
+            <div class="log-row">
+              <label class="log-field">
+                <input type="text" inputmode="decimal" placeholder="0" value="${savedLog.wt || ""}" data-field="wt" aria-label="Weight in kg" />
+                <span class="log-unit">kg</span>
+              </label>
+              <label class="log-field">
+                <input type="text" inputmode="numeric" placeholder="0" value="${savedLog.reps || ""}" data-field="reps" aria-label="Reps" />
+                <span class="log-unit">reps</span>
+              </label>
+            </div>
+          `;
+
+          info.querySelectorAll("input").forEach(inp => {
+            inp.addEventListener("click", e => e.stopPropagation());
+            inp.addEventListener("input", e => {
+              saveLogEntry(ex.id, inp.dataset.field, e.target.value);
+            });
+          });
+
+          const rightActions = document.createElement("div");
+          rightActions.className = "right-actions";
+
+          const ytLink = document.createElement("a");
+          ytLink.className = "yt-icon-btn";
+          ytLink.href = ytUrl;
+          ytLink.target = "_blank";
+          ytLink.rel = "noopener noreferrer";
+          ytLink.setAttribute("aria-label", `Watch ${ex.name} form on YouTube`);
+          ytLink.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+          ytLink.addEventListener("click", e => e.stopPropagation());
+
+          const checkBtn = document.createElement("button");
+          checkBtn.type = "button";
+          checkBtn.className = "check-btn";
+          checkBtn.setAttribute("aria-label", `Mark ${ex.name} complete`);
+          checkBtn.textContent = "✓";
+          checkBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            toggleItemDone(ex.id);
+          });
+
+          rightActions.append(ytLink, checkBtn);
+          footer.append(info, rightActions);
+          card.append(frame, footer);
+          list.appendChild(card);
+        }
+        container.appendChild(list);
+      }
+
+      if (dayObj.cardio) {
+        const cDone = doneSet.has(dayObj.cardio.id);
+        const cCard = document.createElement("div");
+        cCard.className = "cardio-card" + (cDone ? " done" : "");
+        cCard.innerHTML = `
+          <div class="ex-info">
+            <div class="info-title">Conditioning · Cardio Session</div>
+            <div class="info-text">${dayObj.cardio.title}</div>
+            <div class="info-sub">${dayObj.cardio.detail}</div>
+          </div>
+          <button type="button" class="check-btn" aria-label="Mark cardio complete">✓</button>
+        `;
+        cCard.querySelector(".check-btn").addEventListener("click", () => {
+          toggleItemDone(dayObj.cardio.id);
+        });
+        container.appendChild(cCard);
+      }
+    }
+
+    // Built-in Rest Timer with Vibration
+    let timerInterval = null;
+    let remainingSec = 0;
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function stopRestTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      const pill = document.getElementById("timer-display");
+      pill.classList.remove("running", "done-flash");
+    }
+
+    function startRestTimer(seconds) {
+      stopRestTimer();
+      remainingSec = seconds;
+      const pill = document.getElementById("timer-display");
+      const textEl = document.getElementById("timer-text");
+      textEl.textContent = formatTime(remainingSec);
+      pill.classList.add("running");
+
+      timerInterval = setInterval(() => {
+        remainingSec -= 1;
+        if (remainingSec <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          textEl.textContent = "GO!";
+          pill.classList.add("done-flash");
+          if (navigator.vibrate) {
+            navigator.vibrate([250, 120, 250, 120, 400]);
+          }
+          setTimeout(() => {
+            pill.classList.remove("running", "done-flash");
+          }, 4000);
+        } else {
+          textEl.textContent = formatTime(remainingSec);
+        }
+      }, 1000);
+    }
+
+    // Offline Service Worker Registration (caches exercises.json & WebP animations for offline gym use)
+    function registerOfflineSupport() {
+      const dot = document.getElementById("net-dot");
+      const status = document.getElementById("net-status");
+
+      function updateOnlineIndicator() {
+        if (navigator.onLine) {
+          dot.classList.remove("offline");
+          status.textContent = "Online · Offline cache active";
+        } else {
+          dot.classList.add("offline");
+          status.textContent = "Offline mode · Using cached data";
+        }
+      }
+      window.addEventListener("online", updateOnlineIndicator);
+      window.addEventListener("offline", updateOnlineIndicator);
+      updateOnlineIndicator();
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          const CACHE_NAME = "gym-split-offline-v1";
+          self.addEventListener("install", e => self.skipWaiting());
+          self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+          self.addEventListener("fetch", e => {
+            if (e.request.method !== "GET") return;
+            e.respondWith(
+              caches.open(CACHE_NAME).then(cache =>
+                cache.match(e.request).then(cached => {
+                  const networkFetch = fetch(e.request).then(res => {
+                    if (res && res.status === 200) {
+                      cache.put(e.request, res.clone());
+                    }
+                    return res;
+                  }).catch(() => cached);
+                  return cached || networkFetch;
+                })
+              )
+            );
+          });
+        `;
+        try {
+          const blob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch {}
+      }
+    }
+
+    async function init() {
+      checkAutoWeeklyReset();
+
+      document.getElementById("reset-btn").addEventListener("click", () => {
+        if (!confirm("Reset checkmarks for the week? (Your saved kg & reps will be kept)")) return;
+        doneSet.clear();
+        saveDoneSet();
+        updateCounters();
+        renderTabs();
+        renderActiveDay();
+      });
+
+      document.querySelectorAll(".timer-btn[data-sec]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          startRestTimer(Number(btn.dataset.sec));
+        });
+      });
+      document.getElementById("timer-stop").addEventListener("click", stopRestTimer);
+
+      // Load cached catalog immediately if available so offline startup is instant
+      try {
+        const cachedJson = localStorage.getItem(CATALOG_CACHE_KEY);
+        if (cachedJson) {
+          const parsed = JSON.parse(cachedJson);
+          catalog = Array.isArray(parsed) ? parsed : (parsed.exercises || []);
+        }
+      } catch {}
+
+      updateCounters();
+      renderTabs();
+      renderActiveDay();
+      registerOfflineSupport();
+
+      try {
+        const res = await fetch(METADATA_URL);
+        const json = await res.json();
+        catalog = Array.isArray(json) ? json : (json.exercises || []);
+        try {
+          localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(catalog));
+        } catch {}
+        renderActiveDay();
+      } catch (err) {
+        console.warn("Using cached exercises.json", err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
